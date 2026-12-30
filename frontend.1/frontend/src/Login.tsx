@@ -178,18 +178,10 @@ export default function Login() {
           </p>
         )}
       </motion.section>
-      <footer>
-        {[
-          ["Privacy", import.meta.env.VITE_PRIVACY_URL],
-          ["Terms", import.meta.env.VITE_TERMS_URL],
-        ].map(([label, url]) =>
-          url?.startsWith("https://") ? (
-            <a key={label} href={url}>
-              {label}
-              <ArrowUpRight size={13} />
-            </a>
-          ) : null,
-        )}
+      <footer style={{ flexWrap: "wrap", justifyContent: "center", gap: 14 }}>
+        <a href="/about">About Finch <ArrowUpRight size={12} /></a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/terms">Terms</a>
       </footer>
     </main>
   );
