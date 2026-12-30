@@ -1,0 +1,30 @@
+﻿
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+kaggle.json
+
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Generated research files
+artifacts/
+datasets/
+*.joblib
+*.pkl
+*.bak
+
+# Frontend dependencies
+node_modules/
+dist/
+
+# Old frontend versions
+/frontend/
+/frontend_backup/
+
+# Editor files
+.vscode/
