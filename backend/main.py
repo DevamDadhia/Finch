@@ -1,5 +1,6 @@
 from datetime import datetime, timezone, timedelta
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, APIRouter, Request
+from backend.services.auth import verify_task_ownership
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
@@ -40,9 +41,15 @@ def health_check():
     return {"status": "healthy"}
 
 
-@app.post("/research-tasks", response_model=ResearchTaskResponse, status_code=201)
-def create_research_task(task: ResearchTaskCreate, db: Session = Depends(get_db)):
+protected_router = APIRouter(
+    dependencies=[Depends(verify_task_ownership)]
+)
+
+
+@protected_router.post("/research-tasks", response_model=ResearchTaskResponse, status_code=201)
+def create_research_task(request: Request, task: ResearchTaskCreate, db: Session = Depends(get_db)):
     new_task = ResearchTask(
+        user_id=request.state.user_id,
         title=task.title,
         problem_description=task.problem_description
     )
@@ -54,14 +61,16 @@ def create_research_task(task: ResearchTaskCreate, db: Session = Depends(get_db)
     return new_task
 
 
-@app.get("/research-tasks", response_model=list[ResearchTaskResponse])
-def get_research_tasks(db: Session = Depends(get_db)):
-    return db.query(ResearchTask).order_by(
+@protected_router.get("/research-tasks", response_model=list[ResearchTaskResponse])
+def get_research_tasks(request: Request, db: Session = Depends(get_db)):
+    return db.query(ResearchTask).filter(
+        ResearchTask.user_id == request.state.user_id
+    ).order_by(
         ResearchTask.created_at.desc()
     ).all()
 
 
-@app.get("/research-tasks/{task_id}", response_model=ResearchTaskResponse)
+@protected_router.get("/research-tasks/{task_id}", response_model=ResearchTaskResponse)
 def get_research_task(task_id: int, db: Session = Depends(get_db)):
     task = db.query(ResearchTask).filter(
         ResearchTask.id == task_id
@@ -73,7 +82,7 @@ def get_research_task(task_id: int, db: Session = Depends(get_db)):
     return task
 
 
-@app.post("/research-tasks/{task_id}/discover-datasets")
+@protected_router.post("/research-tasks/{task_id}/discover-datasets")
 def discover_task_datasets(task_id: int, db: Session = Depends(get_db)):
     task = db.query(ResearchTask).filter(
         ResearchTask.id == task_id
@@ -106,7 +115,7 @@ def discover_task_datasets(task_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail=str(error))
 
 
-@app.post("/research-tasks/{task_id}/approve-dataset")
+@protected_router.post("/research-tasks/{task_id}/approve-dataset")
 def approve_dataset(
     task_id: int,
     request: DatasetApprovalRequest,
@@ -136,7 +145,7 @@ def approve_dataset(
     }
 
 
-@app.post("/research-tasks/{task_id}/download-dataset")
+@protected_router.post("/research-tasks/{task_id}/download-dataset")
 def download_dataset(task_id: int, db: Session = Depends(get_db)):
     task = db.query(ResearchTask).filter(
         ResearchTask.id == task_id
@@ -238,7 +247,7 @@ def persist_research_result(db, task_id, result):
     return row.scalar_one()
 
 
-@app.post("/research-tasks/{task_id}/run")
+@protected_router.post("/research-tasks/{task_id}/run")
 def run_research(
     task_id: int,
     target_column: str | None = None,
@@ -406,7 +415,7 @@ def recover_stale_research_tasks():
 
 
 
-@app.post("/research-tasks/{task_id}/auto-run")
+@protected_router.post("/research-tasks/{task_id}/auto-run")
 def auto_run_research(
     task_id: int,
     db: Session = Depends(get_db)
@@ -618,7 +627,7 @@ def auto_run_research(
             detail=str(error)
         )
 
-@app.get("/research-tasks/{task_id}/activity")
+@protected_router.get("/research-tasks/{task_id}/activity")
 def get_research_activity(
     task_id: int,
     db: Session = Depends(get_db)
@@ -652,7 +661,7 @@ def get_research_activity(
     }
 
 
-@app.get("/research-tasks/{task_id}/results")
+@protected_router.get("/research-tasks/{task_id}/results")
 def get_research_results(
     task_id: int,
     result_id: int | None = None,
@@ -713,7 +722,9 @@ def get_research_results(
 
 
 from backend.services.code_generator import register_exports
-register_exports(app)
+register_exports(protected_router)
 
 from backend.services.research_chat import register_research_chat
-register_research_chat(app)
+register_research_chat(protected_router)
+
+app.include_router(protected_router)

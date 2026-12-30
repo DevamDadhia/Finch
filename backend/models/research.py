@@ -1,4 +1,5 @@
-﻿from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean, JSON
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean, JSON
 from sqlalchemy.sql import func
 
 from backend.models.base import Base
@@ -8,6 +9,7 @@ class ResearchTask(Base):
     __tablename__ = "research_tasks"
 
     id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(UUID(as_uuid=True), nullable=True)
     title = Column(String(255), nullable=False)
     problem_description = Column(Text, nullable=False)
     status = Column(String(50), default="pending", nullable=False)
