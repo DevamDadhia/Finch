@@ -221,7 +221,7 @@ def analyze_dataset(dataset_path: str) -> dict:
     df = load_dataset(dataset_path)
 
     numerical = df.select_dtypes(include=np.number)
-    categorical = df.select_dtypes(include=["object", "category"])
+    categorical = df.select_dtypes(include=["object", "category", "string"])
 
     return {
         "file_name": str(dataset_path),
@@ -235,7 +235,7 @@ def analyze_dataset(dataset_path: str) -> dict:
             col: int(count) for col, count in df.isnull().sum().items()
         },
         "duplicate_rows": int(df.duplicated().sum()),
-        "numerical_summary": numerical.describe().to_dict(),
+        "numerical_summary": numerical.describe().to_dict() if numerical.shape[1] else {},
         "categorical_summary": {
             col: {
                 "unique_values": int(df[col].nunique()),

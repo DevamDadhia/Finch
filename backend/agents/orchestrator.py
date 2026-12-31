@@ -132,7 +132,14 @@ def data_analysis_node(state: WorkflowState):
         }
 
     except Exception as error:
-        emit("analysis_failed", "Data analysis failed", "failed")
+        import logging
+        logging.getLogger(__name__).exception("EDA failed for task %s", state["task_id"])
+        emit(
+            "analysis_failed",
+            f"Data analysis failed ({type(error).__name__})",
+            "failed",
+            {"error_type": type(error).__name__}
+        )
         return {
             "status": "failed",
             "errors": [str(error)]
